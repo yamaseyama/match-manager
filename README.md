@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 紅白戦Manager (Azure Planetoid)
 
-## Getting Started
+紅白戦のチーム分けと記録管理を行うWebアプリケーションです。
+年齢やランクを考慮した公平なチーム分けを、自然言語の指示で自動生成できます。
 
-First, run the development server:
+## 主な機能
+- 選手登録（名前、ランク、年齢）
+- 試合作成・参加者選択
+- **プロンプト駆動のチーム分け**
+  - 「年齢で均等に」「ランク重視で」などの指示が可能
+- スコア・ゴール記録
+- 個人成績ランキング集計
 
+## 技術スタック
+- **Framework**: Next.js 14+ (App Router)
+- **Language**: TypeScript
+- **Style**: TailwindCSS
+- **Database**: SQLite (via Prisma)
+
+## セットアップ手順
+
+### 1. 依存ライブラリのインストール
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. データベースのセットアップ
+`.env` ファイルが設定されていることを確認し、以下を実行します。
+```bash
+npx prisma migrate dev --name init
+npx prisma db seed
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 3. 開発サーバーの起動
+```bash
+npm run dev
+```
+ブラウザで http://localhost:3000 にアクセスしてください。
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## チーム分けの仕組み
+`lib/team-splitter.ts` にロジックがあります。
+入力されたプロンプトからキーワード（年齢、ランク、均等、偏りなど）を抽出し、
+目的関数（Objective Function）を設定して、貪欲法＋局所探索で最適解を求めます。

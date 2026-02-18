@@ -1,0 +1,98 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("POSTGRES_PRISMA_URL") // Vercel Postgres / Neon default
+  directUrl = env("POSTGRES_URL_NON_POOLING") // For direct connection (migrations)
+}
+
+model Player {
+  id        String   @id @default(cuid())
+  name      String
+  rank      String   // BEGINNER, INTERMEDIATE, ADVANCED, EXPERT
+  age       Int
+  rankScore Int      // 1, 2, 3, 4
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  matchParticipations MatchParticipant[]
+  teamAssignments     MatchTeamAssignment[]
+  goals               GoalEvent[]
+  eventParticipations EventParticipant[]
+}
+
+model Event {
+  id        String   @id @default(cuid())
+  date      DateTime @default(now())
+  location  String?
+  memo      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  participants EventParticipant[]
+  matches      Match[]
+}
+
+model EventParticipant {
+  id        String   @id @default(cuid())
+  eventId   String
+  playerId  String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  
+  @@unique([eventId, playerId])
+}
+
+model Match {
+  id         String   @id @default(cuid())
+  date       DateTime @default(now())
+  location   String?
+  memo       String?
+  eventId    String?
+  event      Event?   @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  teamAScore Int      @default(0)
+  teamBScore Int      @default(0)
+  isFinished Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  participants    MatchParticipant[]
+  teamAssignments MatchTeamAssignment[]
+  goals           GoalEvent[]
+}
+
+model MatchParticipant {
+  matchId  String
+  playerId String
+  match    Match  @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  player   Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@id([matchId, playerId])
+}
+
+model MatchTeamAssignment {
+  matchId  String
+  playerId String
+  side     String // "A", "B", "BENCH"
+  match    Match  @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  player   Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@id([matchId, playerId])
+}
+
+model GoalEvent {
+  id        String   @id @default(cuid())
+  matchId   String
+  playerId  String
+  side      String   // "A", "B"
+  minute    Int?
+  createdAt DateTime @default(now())
+
+  match  Match  @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+}
